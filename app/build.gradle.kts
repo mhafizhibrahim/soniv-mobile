@@ -9,7 +9,7 @@ plugins {
 }
 
 // The phone app's own version, apart from the desktop app's.
-val appVersion = "0.1.2"
+val appVersion = "0.0.1"
 
 // 0.4.1 is 401, 1.12.3 is 11203: each part below 100, and a later version always counts higher.
 val appVersionCode: Int = appVersion.substringBefore('-').split('.').map { it.toInt() }

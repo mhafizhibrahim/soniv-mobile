@@ -240,7 +240,7 @@ The build takes these repository secrets:
 | --- | --- | --- |
 | `ANDROID_KEYSTORE_BASE64` | The keystore file, base64-encoded | A tag build fails |
 | `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` | The keystore's password, and the key's name and password | A tag build fails |
-| `LYRICS_PROXY_KEY_ANDROID_STABLE` | The lyrics proxy's key for Android releases | A tag fails, a dry run warns |
+| `LYRICS_PROXY_KEY_ANDROID_STABLE` | The lyrics proxy's key for Android releases | It warns, and the build asks the proxy without a key |
 | `LASTFM_API_KEY`, `LASTFM_API_SECRET` | The Last.fm API key and secret | It warns, and Last.fm is off in the APK |
 
 Create a keystore with:

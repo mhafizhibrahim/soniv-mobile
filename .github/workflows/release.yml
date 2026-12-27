@@ -10,8 +10,8 @@ name: Release
 # and needs no signing secrets.
 #
 # A tag build needs the four signing secrets (see README.md) and fails without them:
-# it never falls back to the debug key. A tag also needs the lyrics proxy's key. Without
-# the Last.fm secrets it only warns.
+# it never falls back to the debug key. Without the lyrics proxy's key or the Last.fm
+# secrets it only warns: the APK asks the proxy without a key, as the desktop app does.
 on:
   push:
     tags: ["v*.*.*"]
@@ -57,18 +57,14 @@ jobs:
           done
           exit $missing
 
-      # A release without the key would lose its Better Lyrics once the lyrics proxy asks for one,
-      # so a tag stops here. A dry run only warns.
+      # The lyrics proxy also serves clients without a key, as the desktop app does, so a
+      # missing key only warns: the APK asks the proxy without one.
       - name: Check the lyrics key is set
         if: github.repository == 'mhafizhibrahim/soniv-mobile'
         env:
           LYRICS_PROXY_KEY: ${{ secrets.LYRICS_PROXY_KEY_ANDROID_STABLE }}
         run: |
           if [ -z "${LYRICS_PROXY_KEY//[[:space:]]/}" ]; then
-            if [ "$REF_TYPE" = tag ]; then
-              echo "::error::The repository secret LYRICS_PROXY_KEY_ANDROID_STABLE is not set"
-              exit 1
-            fi
             echo "::warning::The repository secret LYRICS_PROXY_KEY_ANDROID_STABLE is not set: this build sends the lyrics proxy no key"
           fi
 
@@ -86,9 +82,11 @@ jobs:
             echo "::error::Could not read a X.Y.Z appVersion from app/build.gradle.kts"
             exit 1
           fi
-          if [ "$REF_TYPE" = tag ] && [ "$REF_NAME" != "v$version" ]; then
-            echo "::error::The tag $REF_NAME does not match appVersion $version"
-            exit 1
+          if [ "$REF_TYPE" = tag ]; then
+            case "$REF_NAME" in
+              "v$version"|"v$version"-*) ;;
+              *) echo "::error::The tag $REF_NAME does not match appVersion $version"; exit 1 ;;
+            esac
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
