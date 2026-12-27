@@ -58,7 +58,7 @@ jobs:
           exit $missing
 
       # A release without the key would lose its Better Lyrics once the lyrics proxy asks for one,
-      # so a tag stops here. A dry run only warns, and a fork builds without one.
+      # so a tag stops here. A dry run only warns.
       - name: Check the lyrics key is set
         if: github.repository == 'mhafizhibrahim/soniv-mobile'
         env:
@@ -129,8 +129,8 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-          # Makes app/build.gradle.kts fail instead of falling back to the debug key.
-          REQUIRE_RELEASE_KEY: "true"
+          # On a tag, makes app/build.gradle.kts fail instead of falling back to the debug key.
+          REQUIRE_RELEASE_KEY: ${{ github.ref_type == 'tag' && 'true' || '' }}
           # These three go into the APK, masked. For this step alone, like the signing key.
           YTM_LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
           YTM_LASTFM_API_SECRET: ${{ secrets.LASTFM_API_SECRET }}
