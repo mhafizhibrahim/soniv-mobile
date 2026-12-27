@@ -24,9 +24,10 @@ class LookTest {
             pagesCover = CoverLook(warp = 0f, zoom = 1.2f, saturation = 1.5f, level = 0.5f),
             playerCover = CoverLook(warp = 1f, zoom = 1.2f, saturation = 1.5f, level = 0.25f),
         )
-        assertEquals(LookStyle.Soniv, Look().style)
+        assertEquals(LookStyle.Glass, Look().style)
+        val sonivLook = Look(style = LookStyle.Soniv)
         // Whatever the phone is, and whatever mode was picked for another look.
-        for (mode in LookMode.entries) for (dark in listOf(true, false)) assertEquals(soniv, specOf(Look(mode = mode), dark))
+        for (mode in LookMode.entries) for (dark in listOf(true, false)) assertEquals(soniv, specOf(sonivLook.copy(mode = mode), dark))
         val cover = CoverColors(Color(0xFF2040A0), Color(0xFF4FA8FF), brightness = 0.5f)
         val t = Palette.tokens(cover, soniv)
         assertEquals(Color.Black, t.bg)
@@ -43,8 +44,8 @@ class LookTest {
     /** Red picked as the fixed accent is Soniv as it was before it followed the cover: nothing of a cover in what shows. */
     @Test
     fun sonivWithRedPickedKeepsItWithAnyCover() {
-        val red = specOf(Look(accent = AccentChoice.Fixed(0xFF3048)), true)
-        assertEquals(specOf(Look(), true).copy(accent = Color(0xFFFF3048)), red)
+        val red = specOf(Look(style = LookStyle.Soniv, accent = AccentChoice.Fixed(0xFF3048)), true)
+        assertEquals(specOf(Look(style = LookStyle.Soniv), true).copy(accent = Color(0xFFFF3048)), red)
         val none = Palette.tokens(null, red)
         for (cover in listOf(CoverColors(Color(0xFF2040A0), Color(0xFF4FA8FF), brightness = 0.5f), CoverColors(Color(0xFF208040), Color(0xFF40E080)))) {
             val t = Palette.tokens(cover, red)
@@ -75,7 +76,7 @@ class LookTest {
     fun aSavedLookIsFoundAgain() {
         for (style in LookStyle.entries) assertEquals(style, LookStyle.of(style.id))
         assertEquals(listOf("soniv", "material", "glass"), LookStyle.entries.map { it.id })
-        for (other in listOf(null, "", "classic", "Material")) assertEquals(LookStyle.Soniv, LookStyle.of(other))
+        for (other in listOf(null, "", "classic", "Material")) assertEquals(LookStyle.Glass, LookStyle.of(other))
     }
 
     @Test
@@ -91,7 +92,7 @@ class LookTest {
     fun cornersAreTheLooksTimesTheChoice() {
         val own = specOf(Look(), true).corners
         assertEquals(own * 0.5f, specOf(Look(rounding = Rounding.Small), true).corners)
-        assertEquals(0.6f * Rounding.Round.times, specOf(Look(rounding = Rounding.Round), true).corners.card, 0.001f)
+        assertEquals(0.6f * Rounding.Round.times, specOf(Look(style = LookStyle.Soniv, rounding = Rounding.Round), true).corners.card, 0.001f)
         assertEquals(Corners(0f, 0f, 0f, 0f, 0f, 0f, 0f), specOf(Look(rounding = Rounding.Square), true).corners)
     }
 

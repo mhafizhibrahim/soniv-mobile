@@ -33,6 +33,7 @@ import app.soniv.player.transfer.SpotifySongs
 import app.soniv.player.transfer.WantedList
 import app.soniv.player.transfer.WantedSong
 import app.soniv.ui.LocalSpec
+import app.soniv.ui.LookMode
 import app.soniv.ui.LookPrefs
 import app.soniv.ui.LookStyle
 import app.soniv.ui.PageTitle
@@ -61,7 +62,12 @@ internal const val LANDSCAPE = "w891dp-h411dp-land-420dpi"
  */
 internal fun ComposeContentTestRule.show(style: LookStyle = LookStyle.Soniv, content: @Composable () -> Unit) {
     val context = ApplicationProvider.getApplicationContext<Context>()
-    context.getSharedPreferences("look", Context.MODE_PRIVATE).edit().putString("style", style.id).commit()
+    // Start from a migrated look so the harness can show any of the three styles.
+    context.getSharedPreferences("look", Context.MODE_PRIVATE).edit()
+        .putString("style", style.id)
+        .putString("mode", LookMode.Dark.name)
+        .putBoolean("defaults_migrated", true)
+        .commit()
     val prefs = LookPrefs(context)
     // Read off the main thread, a few ms.
     val until = System.currentTimeMillis() + 5_000

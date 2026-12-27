@@ -1,6 +1,7 @@
 package app.soniv.ui
 
 import android.content.Context
+import android.content.SharedPreferences
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -48,7 +49,7 @@ sealed interface AccentChoice {
 data class Look(
     /** Not for [LookStyle.Soniv], which is always black. */
     val mode: LookMode = LookMode.Dark,
-    val style: LookStyle = LookStyle.Soniv,
+    val style: LookStyle = LookStyle.Glass,
     /** Null is the look's own: the wallpaper's for Material You, the cover's for Soniv and Liquid Glass. */
     val accent: AccentChoice? = null,
     val rounding: Rounding = Rounding.Standard,
@@ -91,25 +92,7 @@ class LookPrefs(context: Context) {
         }
     }
 
-    private fun read(): Look {
-        // Saved before the app had its three looks (or in a backup from then): Soniv as it is, without the accent and background picked for a theme.
-        val style = prefs.getString(STYLE, null)
-        return Look(
-            mode = pick(MODE, LookMode.entries) ?: LookMode.Dark,
-            style = LookStyle.of(style),
-            accent = when (val a = prefs.getString(ACCENT, null).takeIf { style != null }) {
-                null -> null
-                COVER -> AccentChoice.Cover
-                else -> rgbOf(a)?.let { AccentChoice.Fixed(it) }
-            },
-            rounding = pick(ROUNDING, Rounding.entries) ?: Rounding.Standard,
-            text = pick(TEXT, TextSize.entries) ?: TextSize.Standard,
-            background = LookBackground.saved(prefs.getString(BACKGROUND, null).takeIf { style != null }),
-            moves = prefs.getBoolean(MOVES, false),
-            dimBright = prefs.getBoolean(DIM_BRIGHT, false),
-            hideCovers = prefs.getBoolean(HIDE_COVERS, false),
-        )
-    }
+    private fun read(): Look = readLook(prefs)
 
     /** Keeps the playing cover's colors for the next start. */
     internal fun keepCover(cover: LastCover) {
@@ -154,42 +137,76 @@ class LookPrefs(context: Context) {
         _look.value = look
     }
 
-    private fun save(look: Look) = prefs.edit {
-        putString(MODE, look.mode.name)
-        putString(STYLE, look.style.id)
-        when (val a = look.accent) {
-            null -> remove(ACCENT)
-            AccentChoice.Cover -> putString(ACCENT, COVER)
-            is AccentChoice.Fixed -> putString(ACCENT, hex(a.rgb))
-        }
-        putString(ROUNDING, look.rounding.name)
-        putString(TEXT, look.text.name)
-        putString(BACKGROUND, look.background.name)
-        putBoolean(MOVES, look.moves)
-        putBoolean(DIM_BRIGHT, look.dimBright)
-        putBoolean(HIDE_COVERS, look.hideCovers)
-    }
-
-    private fun <E : Enum<E>> pick(key: String, all: List<E>): E? = prefs.getString(key, null)?.let { name -> all.firstOrNull { it.name == name } }
+    private fun save(look: Look) = saveLook(prefs, look)
 
     private companion object {
         const val LAST = "cover"
-        const val MODE = "mode"
-        const val STYLE = "style"
-        const val ACCENT = "accent"
-        const val COVER = "cover"
-        const val ROUNDING = "rounding"
-        const val TEXT = "text"
-        const val BACKGROUND = "background"
-        const val MOVES = "theme_motion"
-        const val DIM_BRIGHT = "dim_bright"
-        const val HIDE_COVERS = "hide_covers"
     }
 }
 
+/** Reads the saved look, moving everyone to Liquid Glass and dark pages once, on the first
+ *  launch after those became the defaults. Afterwards the saved choices are respected. */
+internal fun readLook(prefs: SharedPreferences): Look {
+    // Saved before the app had its three looks (or in a backup from then): the look's own colors,
+    // without the accent and background picked for a theme.
+    val savedStyle = prefs.getString(STYLE, null)
+    val migrated = prefs.getBoolean(DEFAULTS_MIGRATED, false)
+    val look = Look(
+        mode = if (migrated) pick(prefs, MODE, LookMode.entries) ?: LookMode.Dark else LookMode.Dark,
+        style = if (migrated) LookStyle.of(savedStyle) else LookStyle.Glass,
+        accent = when (val a = prefs.getString(ACCENT, null).takeIf { savedStyle != null }) {
+            null -> null
+            COVER -> AccentChoice.Cover
+            else -> rgbOf(a)?.let { AccentChoice.Fixed(it) }
+        },
+        rounding = pick(prefs, ROUNDING, Rounding.entries) ?: Rounding.Standard,
+        text = pick(prefs, TEXT, TextSize.entries) ?: TextSize.Standard,
+        background = LookBackground.saved(prefs.getString(BACKGROUND, null).takeIf { savedStyle != null }),
+        moves = prefs.getBoolean(MOVES, false),
+        dimBright = prefs.getBoolean(DIM_BRIGHT, false),
+        hideCovers = prefs.getBoolean(HIDE_COVERS, false),
+    )
+    if (!migrated) {
+        saveLook(prefs, look)
+        prefs.edit { putBoolean(DEFAULTS_MIGRATED, true) }
+    }
+    return look
+}
+
+private fun saveLook(prefs: SharedPreferences, look: Look) = prefs.edit {
+    putString(MODE, look.mode.name)
+    putString(STYLE, look.style.id)
+    when (val a = look.accent) {
+        null -> remove(ACCENT)
+        AccentChoice.Cover -> putString(ACCENT, COVER)
+        is AccentChoice.Fixed -> putString(ACCENT, hex(a.rgb))
+    }
+    putString(ROUNDING, look.rounding.name)
+    putString(TEXT, look.text.name)
+    putString(BACKGROUND, look.background.name)
+    putBoolean(MOVES, look.moves)
+    putBoolean(DIM_BRIGHT, look.dimBright)
+    putBoolean(HIDE_COVERS, look.hideCovers)
+}
+
+private fun <E : Enum<E>> pick(prefs: SharedPreferences, key: String, all: List<E>): E? =
+    prefs.getString(key, null)?.let { name -> all.firstOrNull { it.name == name } }
+
+private const val MODE = "mode"
+private const val STYLE = "style"
+private const val ACCENT = "accent"
+private const val COVER = "cover"
+private const val ROUNDING = "rounding"
+private const val TEXT = "text"
+private const val BACKGROUND = "background"
+private const val MOVES = "theme_motion"
+private const val DIM_BRIGHT = "dim_bright"
+private const val HIDE_COVERS = "hide_covers"
+private const val DEFAULTS_MIGRATED = "defaults_migrated"
+
 /** The look that is picked, for what is drawn outside the app. Reads the disk the first time. */
 internal fun savedStyle(context: Context): LookStyle = LookStyle.of(
-    try { context.applicationContext.getSharedPreferences("look", Context.MODE_PRIVATE).getString("style", null) } catch (_: ClassCastException) { null },
+    try { context.applicationContext.getSharedPreferences("look", Context.MODE_PRIVATE).getString(STYLE, null) } catch (_: ClassCastException) { null },
 )
 
 /** "#rrggbb". */

@@ -18,7 +18,7 @@ enum class LookStyle(val id: String, @param:StringRes val title: Int, @param:Str
     Glass("glass", R.string.look_glass, R.string.look_glass_detail);
 
     companion object {
-        /** The one saved as [id]; [Soniv] for any other. */
-        fun of(id: String?): LookStyle = entries.firstOrNull { it.id == id } ?: Soniv
+        /** The one saved as [id]; [Glass] for any other. */
+        fun of(id: String?): LookStyle = entries.firstOrNull { it.id == id } ?: Glass
     }
 }
